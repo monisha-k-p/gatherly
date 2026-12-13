@@ -11,6 +11,7 @@ from app.core.security import (
     generate_opaque_token,
     hash_password,
     hash_token,
+    mask_email,
     verify_password,
 )
 from app.models.user import AuthToken, RefreshToken, User, UserRole
@@ -22,6 +23,7 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     UpdateProfileRequest,
     UserResponse,
+    VerificationDispatchResponse,
 )
 from app.services.email_service import EmailService, get_email_service
 
@@ -202,12 +204,36 @@ class AuthService:
         self.tokens.revoke_all_user_refresh_tokens(user.id)
         self.db.commit()
 
-    def resend_verification(self, user: User) -> None:
+    def resend_verification(self, user: User) -> VerificationDispatchResponse:
         if user.is_verified:
-            return
+            raise GatherlyException(
+                "Email address is already verified",
+                status_code=status.HTTP_400_BAD_REQUEST,
+                error_code="ALREADY_VERIFIED",
+            )
+
+        now = datetime.now(timezone.utc)
+        cooldown = self.settings.verification_resend_cooldown_seconds
+        if user.verification_sent_at is not None:
+            elapsed = (now - user.verification_sent_at).total_seconds()
+            if elapsed < cooldown:
+                remaining = max(1, int(cooldown - elapsed))
+                raise GatherlyException(
+                    f"Please wait {remaining} seconds before requesting another verification email",
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    error_code="VERIFICATION_COOLDOWN",
+                )
+
+        self.tokens.invalidate_unused_auth_tokens(user.id, "verify_email")
         token = self._create_one_time_token(user, "verify_email")
+        user.verification_sent_at = now
         self.db.commit()
         self.email_service.send_verification_email(user.email, user.full_name, token)
+        return VerificationDispatchResponse(
+            message="Verification email sent successfully!",
+            masked_email=mask_email(user.email),
+            cooldown_seconds=cooldown,
+        )
 
     def verify_email(self, raw_token: str) -> UserResponse:
         now = datetime.now(timezone.utc)

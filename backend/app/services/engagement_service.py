@@ -16,15 +16,24 @@ from app.repositories.engagement_repository import (
     WishlistRepository,
 )
 from app.repositories.event_repository import EventRepository
+from app.repositories.user_repository import UserRepository
+from app.schemas.booking import BookingResponse
 from app.schemas.engagement import (
     AdminAnalyticsResponse,
+    AdminBookingItem,
+    AdminUserItem,
+    CancellationTrendPoint,
     DiscoveryResponse,
     EventAnalyticsItem,
     NotificationResponse,
+    PaginatedAdminBookingsResponse,
+    PaginatedAdminUsersResponse,
     ReviewCreateRequest,
     ReviewResponse,
+    TimeSeriesPoint,
     WishlistItemResponse,
 )
+from app.services.booking_service import _to_booking_response
 from app.schemas.event import EventResponse
 
 
@@ -186,7 +195,21 @@ class AnalyticsService:
         most_popular = sorted(items, key=lambda x: x.tickets_sold, reverse=True)[:5]
         by_revenue = sorted(items, key=lambda x: x.revenue, reverse=True)[:10]
 
+        total_users, total_events, upcoming_events = self.analytics.get_platform_counts()
+        daily = self.analytics.get_daily_booking_series()
+        time_series = [
+            TimeSeriesPoint(date=day, revenue=rev, bookings=total)
+            for day, rev, total, _conf, _canc in daily
+        ]
+        cancellation_trends = [
+            CancellationTrendPoint(date=day, confirmed=conf, cancelled=canc)
+            for day, _rev, _total, conf, canc in daily
+        ]
+
         return AdminAnalyticsResponse(
+            total_users=total_users,
+            total_events=total_events,
+            upcoming_events=upcoming_events,
             total_revenue=total_revenue,
             tickets_sold=tickets_sold,
             total_bookings=total_bookings,
@@ -195,7 +218,101 @@ class AnalyticsService:
             cancellation_rate=cancellation_rate,
             most_popular_events=most_popular,
             revenue_by_event=by_revenue,
+            revenue_over_time=time_series,
+            bookings_over_time=time_series,
+            cancellation_trends=cancellation_trends,
         )
+
+
+class AdminManagementService:
+    """Admin-only booking and user inspection service."""
+
+    def __init__(self, db: Session) -> None:
+        self.analytics = AnalyticsRepository(db)
+        self.bookings = BookingRepository(db)
+        self.users = UserRepository(db)
+
+    def list_bookings(
+        self,
+        *,
+        q: str | None = None,
+        status_filter: str | None = None,
+        sort_by: str = "date_desc",
+        page: int = 1,
+        page_size: int = 20,
+    ) -> PaginatedAdminBookingsResponse:
+        rows, total = self.analytics.list_admin_bookings(
+            q=q,
+            status_filter=status_filter,
+            sort_by=sort_by,
+            page=page,
+            page_size=page_size,
+        )
+        items = [
+            AdminBookingItem(
+                id=b.id,
+                booking_reference=b.booking_reference,
+                customer_id=b.user_id,
+                customer_name=b.user.full_name if b.user else "User",
+                customer_email=b.user.email if b.user else "",
+                event_id=b.event_id,
+                event_code=b.event.event_code if b.event else "",
+                event_name=b.event.name if b.event else "Event",
+                tickets_count=b.tickets_count,
+                unit_price_at_booking=b.unit_price_at_booking,
+                total_price=b.total_price,
+                status=b.status,
+                confirmation_email_status=b.confirmation_email_status,
+                booked_at=b.booked_at,
+                cancelled_at=b.cancelled_at,
+            )
+            for b in rows
+        ]
+        return PaginatedAdminBookingsResponse(
+            items=items, total=total, page=page, page_size=page_size
+        )
+
+    def list_users(
+        self,
+        *,
+        q: str | None = None,
+        role: str | None = None,
+        is_verified: bool | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> PaginatedAdminUsersResponse:
+        rows, total = self.analytics.list_admin_users(
+            q=q,
+            role=role,
+            is_verified=is_verified,
+            page=page,
+            page_size=page_size,
+        )
+        items = [
+            AdminUserItem(
+                id=user.id,
+                full_name=user.full_name,
+                email=user.email,
+                role=user.role,
+                is_verified=user.is_verified,
+                created_at=user.created_at,
+                bookings_count=b_count,
+                total_spent=spent,
+            )
+            for user, b_count, spent in rows
+        ]
+        return PaginatedAdminUsersResponse(
+            items=items, total=total, page=page, page_size=page_size
+        )
+
+    def get_user_bookings(self, user_id: uuid.UUID) -> list[BookingResponse]:
+        if self.users.get_by_id(user_id) is None:
+            raise GatherlyException(
+                "User not found",
+                status_code=status.HTTP_404_NOT_FOUND,
+                error_code="USER_NOT_FOUND",
+            )
+        return [_to_booking_response(b) for b in self.bookings.list_by_user(user_id)]
 
 
 class ReviewService:

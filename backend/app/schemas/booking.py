@@ -38,6 +38,8 @@ class BookingResponse(BaseModel):
     unit_price_at_booking: Decimal
     total_price: Decimal
     status: str
+    confirmation_email_status: str = "pending"
+    confirmation_email_sent_at: datetime | None = None
     booked_at: datetime
     cancelled_at: datetime | None
     qr_signature: str

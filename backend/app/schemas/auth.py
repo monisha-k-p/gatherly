@@ -125,3 +125,10 @@ class MessageResponse(BaseModel):
     """Standard status message response."""
 
     message: str
+
+
+class VerificationDispatchResponse(MessageResponse):
+    """Verification email dispatch confirmation with masked target and cooldown."""
+
+    masked_email: str
+    cooldown_seconds: int

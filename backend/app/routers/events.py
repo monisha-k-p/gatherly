@@ -1,12 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.exceptions import GatherlyException
 from app.dependencies.auth import get_current_user, require_admin
 from app.models.user import User
 from app.schemas.auth import MessageResponse
@@ -94,6 +97,43 @@ def discover_events(
     db: Annotated[Session, Depends(get_db)],
 ) -> DiscoveryResponse:
     return DiscoveryService(db).discover_for_user(current_user)
+
+
+@router.post(
+    "/upload-image",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload an event cover image (Admin only)",
+)
+async def upload_event_image(
+    _admin_user: Annotated[User, Depends(require_admin)],
+    file: UploadFile = File(...),
+) -> dict[str, str]:
+    allowed_types = {
+        "image/png": ".png",
+        "image/jpeg": ".jpg",
+        "image/webp": ".webp",
+    }
+    ext = allowed_types.get(file.content_type or "")
+    if ext is None:
+        raise GatherlyException(
+            "Only PNG, JPEG, and WEBP image files are supported",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_code="INVALID_IMAGE_TYPE",
+        )
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise GatherlyException(
+            "Image size must not exceed 5 MB",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_code="IMAGE_TOO_LARGE",
+        )
+
+    settings = get_settings()
+    upload_path = Path(settings.upload_dir)
+    upload_path.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid.uuid4().hex}{ext}"
+    (upload_path / filename).write_bytes(content)
+    return {"image_url": f"/uploads/{filename}"}
 
 
 @router.get(

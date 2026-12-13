@@ -11,6 +11,8 @@ env/
 .coverage
 htmlcov/
 coverage.xml
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Node / Frontend
 frontend/node_modules/

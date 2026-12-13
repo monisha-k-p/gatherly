@@ -15,6 +15,8 @@ _SENSITIVE_AUTH_PATHS = {
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/forgot-password",
+    "/api/auth/resend-verification",
+    "/api/auth/verify-email",
 }
 
 

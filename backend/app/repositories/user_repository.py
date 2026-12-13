@@ -78,3 +78,17 @@ class TokenRepository:
                 AuthToken.purpose == purpose,
             )
         )
+
+    def invalidate_unused_auth_tokens(
+        self, user_id: uuid.UUID, purpose: str
+    ) -> None:
+        now = datetime.now(timezone.utc)
+        self.db.execute(
+            update(AuthToken)
+            .where(
+                AuthToken.user_id == user_id,
+                AuthToken.purpose == purpose,
+                AuthToken.used_at.is_(None),
+            )
+            .values(used_at=now)
+        )

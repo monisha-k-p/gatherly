@@ -130,3 +130,12 @@ def verify_booking_signature(booking_reference: str, signature: str) -> bool:
     """Verify an HMAC-SHA256 QR ticket signature using constant-time comparison."""
     expected = sign_booking_reference(booking_reference)
     return hmac.compare_digest(expected, signature)
+
+
+def mask_email(email: str) -> str:
+    """Mask an email address for safe UI display (e.g. el***@example.com)."""
+    if "@" not in email:
+        return "***"
+    local, domain = email.split("@", 1)
+    prefix = local[:2] if len(local) >= 2 else local[:1]
+    return f"{prefix}***@{domain}"

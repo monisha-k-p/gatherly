@@ -1,11 +1,13 @@
 from datetime import datetime, timezone
 from decimal import Decimal
+import logging
 import secrets
 import uuid
 
 from fastapi import status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.exceptions import GatherlyException
 from app.core.security import sign_booking_reference, verify_booking_signature
 from app.models.booking import Booking, BookingStatus, Notification
@@ -18,6 +20,8 @@ from app.schemas.booking import (
     TicketVerificationResponse,
 )
 from app.services.email_service import EmailService, get_email_service
+
+logger = logging.getLogger("gatherly.booking")
 
 
 def _generate_booking_reference() -> str:
@@ -39,6 +43,8 @@ def _to_booking_response(booking: Booking) -> BookingResponse:
         unit_price_at_booking=booking.unit_price_at_booking,
         total_price=booking.total_price,
         status=booking.status,
+        confirmation_email_status=booking.confirmation_email_status,
+        confirmation_email_sent_at=booking.confirmation_email_sent_at,
         booked_at=booking.booked_at,
         cancelled_at=booking.cancelled_at,
         qr_signature=sig,
@@ -62,7 +68,11 @@ class BookingService:
         self.email_service = email_service or get_email_service()
 
     def book_tickets(
-        self, event_id: uuid.UUID, tickets_count: int, user: User
+        self,
+        event_id: uuid.UUID,
+        tickets_count: int,
+        user: User,
+        idempotency_key: str | None = None,
     ) -> BookingResponse:
         if tickets_count < 1:
             raise GatherlyException(
@@ -70,6 +80,11 @@ class BookingService:
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 error_code="INVALID_TICKET_COUNT",
             )
+
+        if idempotency_key:
+            existing = self.bookings.get_by_idempotency_key(user.id, idempotency_key)
+            if existing is not None:
+                return _to_booking_response(existing)
 
         # Acquire PostgreSQL row-level lock (SELECT ... FOR UPDATE) before checking availability
         event = self.events.get_by_id_for_update(event_id)
@@ -107,6 +122,8 @@ class BookingService:
             unit_price_at_booking=unit_price,
             total_price=total_price,
             status=BookingStatus.CONFIRMED.value,
+            idempotency_key=idempotency_key,
+            confirmation_email_status="pending",
         )
         self.bookings.create(booking)
 
@@ -129,14 +146,39 @@ class BookingService:
         self.db.refresh(booking)
         booking.event = event
 
-        self.email_service.send_booking_confirmation(
-            to_email=user.email,
-            full_name=user.full_name,
-            event_name=event.name,
-            booking_reference=booking_ref,
-            tickets_count=tickets_count,
-            total_price=str(total_price),
-        )
+        if booking.confirmation_email_status != "sent":
+            settings = get_settings()
+            sig = sign_booking_reference(booking_ref)
+            ticket_url = (
+                f"{settings.frontend_base_url.rstrip('/')}/tickets/{booking_ref}?sig={sig}"
+            )
+            try:
+                self.email_service.send_booking_confirmation(
+                    to_email=user.email,
+                    full_name=user.full_name,
+                    event_name=event.name,
+                    booking_reference=booking_ref,
+                    tickets_count=tickets_count,
+                    total_price=str(total_price),
+                    event_datetime=event.event_datetime.strftime("%Y-%m-%d %H:%M UTC"),
+                    venue=event.venue,
+                    unit_price=str(unit_price),
+                    booked_at=booking.booked_at.strftime("%Y-%m-%d %H:%M UTC"),
+                    ticket_url=ticket_url,
+                )
+                booking.confirmation_email_status = "sent"
+                booking.confirmation_email_sent_at = datetime.now(timezone.utc)
+                booking.confirmation_email_error = None
+            except Exception as exc:
+                logger.exception(
+                    "Failed to send booking confirmation email for %s", booking_ref
+                )
+                booking.confirmation_email_status = "failed"
+                booking.confirmation_email_error = str(exc)[:500]
+            self.db.commit()
+            self.db.refresh(booking)
+            booking.event = event
+
         return _to_booking_response(booking)
 
     def list_my_bookings(self, user: User) -> list[BookingResponse]:
@@ -205,12 +247,20 @@ class BookingService:
         self.db.refresh(booking)
         booking.event = event
 
-        self.email_service.send_booking_cancellation(
-            to_email=user.email,
-            full_name=user.full_name,
-            event_name=event.name,
-            booking_reference=booking.booking_reference,
-        )
+        try:
+            self.email_service.send_booking_cancellation(
+                to_email=user.email,
+                full_name=user.full_name,
+                event_name=event.name,
+                booking_reference=booking.booking_reference,
+                venue=event.venue,
+                tickets_count=booking.tickets_count,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to send booking cancellation email for %s",
+                booking.booking_reference,
+            )
         return _to_booking_response(booking)
 
     def verify_ticket(

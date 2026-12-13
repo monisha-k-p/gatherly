@@ -22,6 +22,7 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     UpdateProfileRequest,
     UserResponse,
+    VerificationDispatchResponse,
     VerifyEmailRequest,
 )
 from app.services.auth_service import AuthService
@@ -138,15 +139,14 @@ def reset_password(
 
 @router.post(
     "/resend-verification",
-    response_model=MessageResponse,
-    summary="Resend email verification token for the current user",
+    response_model=VerificationDispatchResponse,
+    summary="Send or resend email verification token for the current user",
 )
 def resend_verification(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> MessageResponse:
-    AuthService(db).resend_verification(current_user)
-    return MessageResponse(message="Verification email dispatched")
+) -> VerificationDispatchResponse:
+    return AuthService(db).resend_verification(current_user)
 
 
 @router.post(

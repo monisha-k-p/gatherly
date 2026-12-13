@@ -68,6 +68,16 @@ class Booking(Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=BookingStatus.CONFIRMED.value
     )
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(80), unique=True, nullable=True
+    )
+    confirmation_email_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending", server_default="pending"
+    )
+    confirmation_email_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    confirmation_email_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     booked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     auth_rate_limit_requests: int = 60
     auth_rate_limit_window_seconds: int = 60
+    verification_resend_cooldown_seconds: int = 60
+
+    frontend_base_url: str = "http://localhost:5173"
+    upload_dir: str = "uploads"
 
     smtp_host: str | None = None
     smtp_port: int = 587

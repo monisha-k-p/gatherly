@@ -24,6 +24,18 @@ class BookingRepository:
             .where(Booking.booking_reference == booking_reference.strip().upper())
         )
 
+    def get_by_idempotency_key(
+        self, user_id: uuid.UUID, idempotency_key: str
+    ) -> Booking | None:
+        return self.db.scalar(
+            select(Booking)
+            .options(joinedload(Booking.event))
+            .where(
+                Booking.user_id == user_id,
+                Booking.idempotency_key == idempotency_key,
+            )
+        )
+
     def list_by_user(self, user_id: uuid.UUID) -> list[Booking]:
         return list(
             self.db.scalars(

@@ -1,7 +1,7 @@
 from typing import Annotated
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -28,8 +28,14 @@ def book_event_tickets(
     payload: BookTicketsRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> BookingResponse:
-    return BookingService(db).book_tickets(event_id, payload.tickets_count, current_user)
+    return BookingService(db).book_tickets(
+        event_id,
+        payload.tickets_count,
+        current_user,
+        idempotency_key=idempotency_key,
+    )
 
 
 @router.get(
