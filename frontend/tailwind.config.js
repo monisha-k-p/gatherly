@@ -8,15 +8,19 @@ export default {
           50: "#EEF2FF",
           100: "#E0E7FF",
           500: "#6366F1",
-          600: "#4F46E5",
-          700: "#4338CA",
+          600: "#4338CA",
+          700: "#3730A3",
+        },
+        violetBrand: {
+          500: "#8B5CF6",
+          600: "#7C3AED",
         },
         surface: {
           bg: "#F8FAFC",
           card: "#FFFFFF",
         },
         ink: {
-          primary: "#0F172A",
+          primary: "#172033",
           secondary: "#64748B",
         },
       },

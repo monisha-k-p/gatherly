@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, ShieldAlert } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowLeft, CheckCircle2, Mail, ShieldAlert } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { bookingsApi } from "../api/endpoints";
+import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { TicketCard } from "../components/TicketCard";
 import type { BookingItem, TicketVerification } from "../types";
@@ -56,7 +58,7 @@ export function DigitalTicketPage() {
   if (error || !booking) {
     return (
       <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-4">
-        <p className="text-base font-bold text-[#0F172A]">
+        <p className="text-base font-bold text-[#172033]">
           {error || "Digital ticket unavailable"}
         </p>
         <Link to="/bookings">
@@ -71,27 +73,47 @@ export function DigitalTicketPage() {
       <div className="flex items-center justify-between">
         <Link
           to="/bookings"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#64748B] hover:text-[#0F172A]"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#64748B] hover:text-[#172033]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to My Bookings
         </Link>
+        {booking.confirmation_email_status && (
+          <Badge
+            variant={
+              booking.confirmation_email_status === "sent"
+                ? "success"
+                : booking.confirmation_email_status === "failed"
+                ? "warning"
+                : "neutral"
+            }
+          >
+            <Mail className="h-3.5 w-3.5" />
+            {booking.confirmation_email_status === "sent"
+              ? "Confirmation email sent"
+              : booking.confirmation_email_status === "failed"
+              ? "Email delivery pending retry"
+              : "Email queued"}
+          </Badge>
+        )}
       </div>
 
       <TicketCard booking={booking} />
 
       {verification && (
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
           className={`rounded-2xl border p-4 flex items-center gap-3 ${
             verification.valid
               ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : "bg-red-50 border-red-200 text-red-900"
+              : "bg-red-50 border-red-200 text-[#DC2626]"
           }`}
         >
           {verification.valid ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="h-5 w-5 text-[#16A34A] shrink-0" />
           ) : (
-            <ShieldAlert className="h-5 w-5 text-red-600 shrink-0" />
+            <ShieldAlert className="h-5 w-5 text-[#DC2626] shrink-0" />
           )}
           <div>
             <p className="text-sm font-bold">
@@ -99,7 +121,7 @@ export function DigitalTicketPage() {
             </p>
             <p className="text-xs">{verification.message}</p>
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

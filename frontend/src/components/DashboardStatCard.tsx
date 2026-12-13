@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
+import { motion } from "framer-motion";
 
 interface DashboardStatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
   icon: ReactNode;
-  accent?: "indigo" | "emerald" | "amber" | "rose";
+  accent?: "indigo" | "violet" | "emerald" | "amber" | "rose";
 }
 
 const accentBg = {
-  indigo: "bg-indigo-50 text-[#4F46E5]",
-  emerald: "bg-emerald-50 text-[#10B981]",
+  indigo: "bg-indigo-50 text-[#4338CA]",
+  violet: "bg-violet-50 text-[#7C3AED]",
+  emerald: "bg-emerald-50 text-[#16A34A]",
   amber: "bg-amber-50 text-[#F59E0B]",
-  rose: "bg-red-50 text-[#EF4444]",
+  rose: "bg-red-50 text-[#DC2626]",
 };
 
 export function DashboardStatCard({
@@ -23,13 +25,18 @@ export function DashboardStatCard({
   accent = "indigo",
 }: DashboardStatCardProps) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs hover:shadow-sm transition-shadow">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22 }}
+      className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs hover:shadow-sm transition-shadow"
+    >
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
             {title}
           </p>
-          <p className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A]">
+          <p className="mt-2 text-2xl font-extrabold tracking-tight text-[#172033]">
             {value}
           </p>
           {subtitle && (
@@ -42,6 +49,6 @@ export function DashboardStatCard({
           {icon}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

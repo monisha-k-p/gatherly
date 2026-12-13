@@ -7,10 +7,13 @@ import type {
   EventItem,
   EventSearchParams,
   NotificationItem,
+  PaginatedAdminBookings,
+  PaginatedAdminUsers,
   PaginatedEvents,
   ReviewItem,
   TicketVerification,
   User,
+  VerificationDispatchResponse,
   WishlistItem,
 } from "../types";
 
@@ -69,8 +72,8 @@ export const authApi = {
     return data;
   },
 
-  async resendVerification(): Promise<{ message: string }> {
-    const { data } = await apiClient.post<{ message: string }>(
+  async resendVerification(): Promise<VerificationDispatchResponse> {
+    const { data } = await apiClient.post<VerificationDispatchResponse>(
       "/auth/resend-verification"
     );
     return data;
@@ -152,13 +155,31 @@ export const eventsApi = {
     );
     return data;
   },
+
+  async uploadImage(file: File): Promise<{ image_url: string }> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await apiClient.post<{ image_url: string }>(
+      "/events/upload-image",
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return data;
+  },
 };
 
 export const bookingsApi = {
-  async book(eventId: string, tickets_count: number): Promise<BookingItem> {
+  async book(
+    eventId: string,
+    tickets_count: number,
+    idempotencyKey?: string
+  ): Promise<BookingItem> {
     const { data } = await apiClient.post<BookingItem>(
       `/events/${eventId}/book`,
-      { tickets_count }
+      { tickets_count },
+      idempotencyKey
+        ? { headers: { "Idempotency-Key": idempotencyKey } }
+        : undefined
     );
     return data;
   },
@@ -224,6 +245,40 @@ export const notificationsApi = {
 export const analyticsApi = {
   async getAdminAnalytics(): Promise<AdminAnalytics> {
     const { data } = await apiClient.get<AdminAnalytics>("/admin/analytics");
+    return data;
+  },
+
+  async listBookings(params?: {
+    q?: string;
+    status?: string;
+    sort_by?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedAdminBookings> {
+    const { data } = await apiClient.get<PaginatedAdminBookings>(
+      "/admin/bookings",
+      { params }
+    );
+    return data;
+  },
+
+  async listUsers(params?: {
+    q?: string;
+    role?: string;
+    is_verified?: boolean;
+    page?: number;
+    page_size?: number;
+  }): Promise<PaginatedAdminUsers> {
+    const { data } = await apiClient.get<PaginatedAdminUsers>("/admin/users", {
+      params,
+    });
+    return data;
+  },
+
+  async getUserBookings(userId: string): Promise<BookingItem[]> {
+    const { data } = await apiClient.get<BookingItem[]>(
+      `/admin/users/${userId}/bookings`
+    );
     return data;
   },
 };

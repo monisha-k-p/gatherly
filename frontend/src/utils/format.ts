@@ -46,5 +46,23 @@ export function extractErrorMessage(
   return fallback;
 }
 
+export function maskEmail(email: string): string {
+  if (!email.includes("@")) return "***";
+  const [local, domain] = email.split("@", 2);
+  const prefix = local.length >= 2 ? local.slice(0, 2) : local.slice(0, 1);
+  return `${prefix}***@${domain}`;
+}
+
+export function resolveImageUrl(url: string | null | undefined): string {
+  if (!url) return FALLBACK_EVENT_IMAGE;
+  if (url.startsWith("/uploads/")) {
+    const apiBase =
+      import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
+    const origin = apiBase.replace(/\/api\/?$/, "");
+    return `${origin}${url}`;
+  }
+  return url;
+}
+
 export const FALLBACK_EVENT_IMAGE =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80";

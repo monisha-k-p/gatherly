@@ -1,10 +1,11 @@
+import { motion } from "framer-motion";
 import { Calendar, Heart, MapPin, Star, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { EventItem } from "../types";
 import {
-  FALLBACK_EVENT_IMAGE,
   formatCurrency,
   formatEventDate,
+  resolveImageUrl,
 } from "../utils/format";
 import { Badge } from "./Badge";
 
@@ -23,11 +24,15 @@ export function EventCard({
   const isLowSeats = event.seats_available > 0 && event.seats_available <= 10;
 
   return (
-    <article className="group flex flex-col rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-200 transition-all duration-200">
+    <motion.article
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.18 }}
+      className="group flex flex-col rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-200 transition-all duration-200"
+    >
       <div className="relative h-48 overflow-hidden bg-slate-100">
         <Link to={`/events/${event.id}`} className="block h-full w-full">
           <img
-            src={event.image_url || FALLBACK_EVENT_IMAGE}
+            src={resolveImageUrl(event.image_url)}
             alt={event.name}
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
@@ -43,31 +48,34 @@ export function EventCard({
           )}
         </div>
         {onToggleWishlist && (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.85 }}
+            animate={isWishlisted ? { scale: [1, 1.2, 1] } : undefined}
+            transition={{ duration: 0.2 }}
             onClick={() => onToggleWishlist(event.id)}
             aria-label={
               isWishlisted ? "Remove from wishlist" : "Save to wishlist"
             }
             className={`absolute top-3 right-3 h-9 w-9 rounded-full flex items-center justify-center backdrop-blur-xs shadow-xs transition-colors ${
               isWishlisted
-                ? "bg-rose-500 text-white"
-                : "bg-white/90 text-slate-600 hover:text-rose-500"
+                ? "bg-[#DC2626] text-white"
+                : "bg-white/90 text-slate-600 hover:text-[#DC2626]"
             }`}
           >
             <Heart className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`} />
-          </button>
+          </motion.button>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2 text-xs text-[#64748B]">
-          <span className="inline-flex items-center gap-1 font-medium text-[#4F46E5]">
+          <span className="inline-flex items-center gap-1 font-medium text-[#4338CA]">
             <Calendar className="h-3.5 w-3.5" />
             {formatEventDate(event.event_datetime)}
           </span>
           {event.average_rating !== null && event.review_count > 0 && (
-            <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#F59E0B]">
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
               {event.average_rating.toFixed(1)}
             </span>
@@ -76,7 +84,7 @@ export function EventCard({
 
         <Link
           to={`/events/${event.id}`}
-          className="mt-2 text-lg font-bold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors line-clamp-1"
+          className="mt-2 text-lg font-bold text-[#172033] group-hover:text-[#4338CA] transition-colors line-clamp-1"
         >
           {event.name}
         </Link>
@@ -88,7 +96,7 @@ export function EventCard({
 
         <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
           <div>
-            <span className="text-lg font-extrabold text-[#0F172A]">
+            <span className="text-lg font-extrabold text-[#172033]">
               {formatCurrency(event.ticket_price)}
             </span>
             <span className="text-xs text-[#64748B]"> / ticket</span>
@@ -99,12 +107,12 @@ export function EventCard({
             <Badge variant="warning">{event.seats_available} left</Badge>
           ) : (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B]">
-              <Ticket className="h-3.5 w-3.5 text-emerald-500" />
+              <Ticket className="h-3.5 w-3.5 text-[#16A34A]" />
               {event.seats_available} available
             </span>
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { Calendar, MapPin, Ticket } from "lucide-react";
 import type { BookingItem } from "../types";
 import { formatCurrency, formatEventDate } from "../utils/format";
@@ -8,19 +9,24 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
   const isCancelled = booking.status === "cancelled";
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-md">
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.25 }}
+      className="relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-md"
+    >
       {isCancelled && (
         <div
           aria-label="Cancelled ticket watermark"
           className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-900/5"
         >
-          <span className="-rotate-12 rounded-xl border-4 border-red-500/80 px-8 py-2 text-5xl font-black tracking-widest text-red-500/80 select-none">
+          <span className="-rotate-12 rounded-xl border-4 border-[#DC2626]/80 px-8 py-2 text-5xl font-black tracking-widest text-[#DC2626]/80 select-none">
             VOID
           </span>
         </div>
       )}
 
-      <div className="bg-gradient-to-r from-[#4F46E5] to-indigo-700 px-6 py-5 text-white flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#4338CA] px-6 py-5 text-white flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-indigo-100">
             Gatherly Official E-Ticket
@@ -31,7 +37,7 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
         </div>
         <Badge
           variant={isCancelled ? "danger" : "success"}
-          className="bg-white text-slate-900 border-0 shadow-xs"
+          className="bg-white text-[#172033] border-0 shadow-xs"
         >
           {isCancelled ? "CANCELLED" : "CONFIRMED"}
         </Badge>
@@ -44,8 +50,8 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Date &amp; Time
               </p>
-              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
-                <Calendar className="h-4 w-4 text-[#4F46E5]" />
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#172033]">
+                <Calendar className="h-4 w-4 text-[#4338CA]" />
                 {booking.event
                   ? formatEventDate(booking.event.event_datetime)
                   : "Scheduled"}
@@ -55,8 +61,8 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Venue
               </p>
-              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#0F172A]">
-                <MapPin className="h-4 w-4 text-[#4F46E5]" />
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#172033]">
+                <MapPin className="h-4 w-4 text-[#4338CA]" />
                 {booking.event?.venue || "Venue"}
               </p>
             </div>
@@ -64,8 +70,8 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Admit Quantity
               </p>
-              <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
-                <Ticket className="h-4 w-4 text-[#4F46E5]" />
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-[#172033]">
+                <Ticket className="h-4 w-4 text-[#4338CA]" />
                 {booking.tickets_count}{" "}
                 {booking.tickets_count === 1 ? "Ticket" : "Tickets"}
               </p>
@@ -74,7 +80,7 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Total Paid
               </p>
-              <p className="mt-1 text-sm font-bold text-[#0F172A]">
+              <p className="mt-1 text-sm font-bold text-[#172033]">
                 {formatCurrency(booking.total_price)}{" "}
                 <span className="text-xs font-normal text-[#64748B]">
                   ({formatCurrency(booking.unit_price_at_booking)}/ea)
@@ -87,20 +93,25 @@ export function TicketCard({ booking }: { booking: BookingItem }) {
             <span className="text-xs font-medium text-[#64748B]">
               Booking Reference
             </span>
-            <span className="font-mono text-sm font-bold text-[#0F172A]">
+            <span className="font-mono text-sm font-bold text-[#172033]">
               {booking.booking_reference}
             </span>
           </div>
         </div>
 
-        <div className="flex justify-center md:border-l md:border-dashed md:border-slate-200 md:pl-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.25, delay: 0.08 }}
+          className="flex justify-center md:border-l md:border-dashed md:border-slate-200 md:pl-6"
+        >
           <QRCodeDisplay
             value={booking.qr_payload}
             bookingReference={booking.booking_reference}
             cancelled={isCancelled}
           />
-        </div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -16,6 +16,12 @@ export interface AuthTokenResponse {
   user: User;
 }
 
+export interface VerificationDispatchResponse {
+  message: string;
+  masked_email: string;
+  cooldown_seconds: number;
+}
+
 export interface EventItem {
   id: string;
   event_code: string;
@@ -62,6 +68,8 @@ export interface BookingItem {
   unit_price_at_booking: string;
   total_price: string;
   status: "confirmed" | "cancelled";
+  confirmation_email_status?: string;
+  confirmation_email_sent_at?: string | null;
   booked_at: string;
   cancelled_at: string | null;
   qr_signature: string;
@@ -116,7 +124,22 @@ export interface EventAnalyticsItem {
   revenue: string;
 }
 
+export interface TimeSeriesPoint {
+  date: string;
+  revenue: string;
+  bookings: number;
+}
+
+export interface CancellationTrendPoint {
+  date: string;
+  confirmed: number;
+  cancelled: number;
+}
+
 export interface AdminAnalytics {
+  total_users: number;
+  total_events: number;
+  upcoming_events: number;
   total_revenue: string;
   tickets_sold: number;
   total_bookings: number;
@@ -125,6 +148,52 @@ export interface AdminAnalytics {
   cancellation_rate: number;
   most_popular_events: EventAnalyticsItem[];
   revenue_by_event: EventAnalyticsItem[];
+  revenue_over_time: TimeSeriesPoint[];
+  bookings_over_time: TimeSeriesPoint[];
+  cancellation_trends: CancellationTrendPoint[];
+}
+
+export interface AdminBookingItem {
+  id: string;
+  booking_reference: string;
+  customer_id: string;
+  customer_name: string;
+  customer_email: string;
+  event_id: string;
+  event_code: string;
+  event_name: string;
+  tickets_count: number;
+  unit_price_at_booking: string;
+  total_price: string;
+  status: "confirmed" | "cancelled";
+  confirmation_email_status: string;
+  booked_at: string;
+  cancelled_at: string | null;
+}
+
+export interface PaginatedAdminBookings {
+  items: AdminBookingItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface AdminUserItem {
+  id: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  is_verified: boolean;
+  created_at: string;
+  bookings_count: number;
+  total_spent: string;
+}
+
+export interface PaginatedAdminUsers {
+  items: AdminUserItem[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 export interface ReviewItem {

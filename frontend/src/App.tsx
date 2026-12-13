@@ -1,9 +1,13 @@
+import { MotionConfig } from "framer-motion";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AppLayout } from "./layouts/AppLayout";
+import { AdminAnalyticsPage } from "./pages/AdminAnalyticsPage";
+import { AdminBookingsPage } from "./pages/AdminBookingsPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { AdminEventsPage } from "./pages/AdminEventsPage";
+import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { AdminVerifyTicketPage } from "./pages/AdminVerifyTicketPage";
 import { DigitalTicketPage } from "./pages/DigitalTicketPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
@@ -118,11 +122,41 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/admin/bookings"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminBookingsPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminUsersPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/verify"
         element={
           <ProtectedRoute adminOnly>
             <AppLayout>
               <AdminVerifyTicketPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminAnalyticsPage />
             </AppLayout>
           </ProtectedRoute>
         }
@@ -135,11 +169,13 @@ export function AppRoutes() {
 
 function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </ToastProvider>
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ToastProvider>
+    </MotionConfig>
   );
 }
 

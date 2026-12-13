@@ -121,8 +121,8 @@ export function DiscoverPage() {
   return (
     <div className="space-y-8">
       {/* Hero + Search */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#4F46E5] via-indigo-600 to-violet-700 p-6 sm:p-10 text-white shadow-md">
-        <div className="max-w-2xl">
+      <section className="rounded-3xl bg-[#4338CA] p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
+        <div className="max-w-2xl relative z-10">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-xs">
             <Sparkles className="h-3.5 w-3.5" />
             Curated Live Experiences
@@ -136,7 +136,7 @@ export function DiscoverPage() {
           </p>
         </div>
 
-        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+        <div className="mt-6 flex flex-col sm:flex-row gap-3 relative z-10">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
@@ -144,7 +144,7 @@ export function DiscoverPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search events by name or venue..."
-              className="w-full rounded-xl bg-white pl-10 pr-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 shadow-sm"
+              className="w-full rounded-xl bg-white pl-10 pr-4 py-3 text-sm text-[#172033] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 shadow-sm"
             />
           </div>
           <Button

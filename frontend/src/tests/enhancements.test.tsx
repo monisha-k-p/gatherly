@@ -109,7 +109,7 @@ describe("Gatherly UI, Email Verification, Navigation & Admin Enhancements", () 
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/el\*\*\*@gatherly\.dev/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/el\*\*\*@gatherly\.dev/i)).length).toBeGreaterThanOrEqual(1);
     const sendBtn = screen.getByRole("button", { name: /send verification email/i });
     await user.click(sendBtn);
 
@@ -233,7 +233,7 @@ describe("Gatherly UI, Email Verification, Navigation & Admin Enhancements", () 
     expect(screen.getByText(/total registered users/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /manage bookings/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /manage users/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /analytics/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^analytics$/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: /manage bookings/i }));
     expect(await screen.findByText("GTH-1234ABCD")).toBeInTheDocument();

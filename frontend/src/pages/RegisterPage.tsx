@@ -55,10 +55,10 @@ export function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-[#4F46E5] text-white flex items-center justify-center shadow-sm">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-[#4338CA] text-white flex items-center justify-center shadow-sm">
             <Sparkles className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0F172A]">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#172033]">
             Join Gatherly
           </h1>
           <p className="mt-1.5 text-sm text-[#64748B]">

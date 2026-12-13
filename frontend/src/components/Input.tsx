@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className="space-y-1.5">
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-[#0F172A]"
+          className="block text-sm font-medium text-[#172033]"
         >
           {label}
         </label>
@@ -29,10 +29,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={resolvedType}
             aria-invalid={Boolean(error)}
-            className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
+            className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#172033] placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-0 ${
               error
-                ? "border-[#EF4444] focus:border-[#EF4444] focus:ring-red-200"
-                : "border-slate-200 focus:border-[#4F46E5] focus:ring-indigo-100"
+                ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-red-200"
+                : "border-slate-200 focus:border-[#4338CA] focus:ring-indigo-100"
             } ${isPassword ? "pr-10" : ""} ${className}`}
             {...rest}
           />
@@ -52,7 +52,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <p className="text-xs font-medium text-[#EF4444]" role="alert">
+          <p className="text-xs font-medium text-[#DC2626]" role="alert">
             {error}
           </p>
         ) : helperText ? (

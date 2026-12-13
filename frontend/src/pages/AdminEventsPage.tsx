@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Edit2, Plus, PlusCircle, Search, Trash2 } from "lucide-react";
+import { Edit2, Plus, PlusCircle, Search, Trash2, Upload } from "lucide-react";
 import { eventsApi } from "../api/endpoints";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
@@ -12,6 +12,7 @@ import {
   extractErrorMessage,
   formatCurrency,
   formatEventDate,
+  resolveImageUrl,
 } from "../utils/format";
 
 interface EventFormState {
@@ -56,6 +57,24 @@ export function AdminEventsPage() {
   const [seatsTarget, setSeatsTarget] = useState<EventItem | null>(null);
   const [additionalSeats, setAdditionalSeats] = useState("20");
   const [addingSeats, setAddingSeats] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const { image_url } = await eventsApi.uploadImage(file);
+      setForm((f) => ({ ...f, image_url }));
+      showToast("Event image uploaded successfully", "success");
+    } catch (err) {
+      showToast(extractErrorMessage(err, "Image upload failed"), "error");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -385,14 +404,35 @@ export function AdminEventsPage() {
             />
           </div>
 
-          <Input
-            label="Image URL (Optional)"
-            value={form.image_url}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, image_url: e.target.value }))
-            }
-            placeholder="https://images.unsplash.com/..."
-          />
+          <div className="space-y-2">
+            <Input
+              label="Image URL (Optional)"
+              value={form.image_url}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, image_url: e.target.value }))
+              }
+              placeholder="https://images.unsplash.com/... or upload below"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-[#172033] hover:bg-slate-100 cursor-pointer transition-colors">
+                <Upload className="h-3.5 w-3.5 text-[#4338CA]" />
+                {uploadingImage ? "Uploading..." : "Upload Event Image"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageFileChange}
+                  className="hidden"
+                />
+              </label>
+              {form.image_url && (
+                <img
+                  src={resolveImageUrl(form.image_url)}
+                  alt="Preview"
+                  className="h-10 w-16 rounded-lg object-cover border border-slate-200"
+                />
+              )}
+            </div>
+          </div>
 
           <label className="flex items-center gap-2 text-sm font-medium text-[#0F172A]">
             <input

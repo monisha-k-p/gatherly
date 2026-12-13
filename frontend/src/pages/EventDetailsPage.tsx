@@ -20,10 +20,10 @@ import { Button } from "../components/Button";
 import { useToast } from "../context/ToastContext";
 import type { EventItem, ReviewItem } from "../types";
 import {
-  FALLBACK_EVENT_IMAGE,
   extractErrorMessage,
   formatEventDate,
   formatShortDate,
+  resolveImageUrl,
 } from "../utils/format";
 
 export function EventDetailsPage() {
@@ -96,9 +96,17 @@ export function EventDetailsPage() {
   const handleBook = async (ticketsCount: number) => {
     setBookingSubmitting(true);
     try {
-      const booking = await bookingsApi.book(event.id, ticketsCount);
+      const idempotencyKey =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${event.id}-${Date.now()}`;
+      const booking = await bookingsApi.book(
+        event.id,
+        ticketsCount,
+        idempotencyKey
+      );
       showToast(
-        `Booked ${ticketsCount} ticket(s)! Ref: ${booking.booking_reference}`,
+        `Booked ${ticketsCount} ticket(s)! Confirmation sent. Ref: ${booking.booking_reference}`,
         "success"
       );
       navigate(`/tickets/${booking.booking_reference}`);
@@ -170,7 +178,7 @@ export function EventDetailsPage() {
         <div className="lg:col-span-2 space-y-6">
           <div className="overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-xs">
             <img
-              src={event.image_url || FALLBACK_EVENT_IMAGE}
+              src={resolveImageUrl(event.image_url)}
               alt={event.name}
               className="w-full h-72 sm:h-80 object-cover"
             />
