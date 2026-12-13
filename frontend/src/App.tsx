@@ -1,13 +1,145 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
+import { AppLayout } from "./layouts/AppLayout";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { AdminEventsPage } from "./pages/AdminEventsPage";
+import { AdminVerifyTicketPage } from "./pages/AdminVerifyTicketPage";
+import { DigitalTicketPage } from "./pages/DigitalTicketPage";
+import { DiscoverPage } from "./pages/DiscoverPage";
+import { EventDetailsPage } from "./pages/EventDetailsPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { LoginPage } from "./pages/LoginPage";
+import { MyBookingsPage } from "./pages/MyBookingsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { WishlistPage } from "./pages/WishlistPage";
+import { ProtectedRoute } from "./routes/ProtectedRoute";
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <DiscoverPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/events/:id"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <EventDetailsPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bookings"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <MyBookingsPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tickets/:bookingReference"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <DigitalTicketPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/wishlist"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <WishlistPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <NotificationsPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <ProfilePage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminDashboardPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/events"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminEventsPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/verify"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <AdminVerifyTicketPage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0F172A] p-6">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-[#4F46E5]">Gatherly</h1>
-        <p className="mt-2 text-sm text-[#64748B]">
-          Curated event discovery &amp; transactional ticket booking platform.
-        </p>
-      </div>
-    </main>
+    <ToastProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 

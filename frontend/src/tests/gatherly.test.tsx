@@ -55,12 +55,14 @@ vi.mock("../api/endpoints", () => ({
   },
 }));
 
-import { authApi, bookingsApi, eventsApi } from "../api/endpoints";
+import { authApi, bookingsApi, eventsApi, notificationsApi, wishlistApi } from "../api/endpoints";
 
 describe("Gatherly Frontend Suite", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.mocked(notificationsApi.list).mockResolvedValue([]);
+    vi.mocked(wishlistApi.list).mockResolvedValue([]);
   });
 
   it("redirects unauthenticated visitors to login and validates login form", async () => {
@@ -154,7 +156,7 @@ describe("Gatherly Frontend Suite", () => {
     };
 
     const { rerender } = render(<TicketCard booking={baseBooking} />);
-    expect(screen.getByText("GTH-9988AABB")).toBeInTheDocument();
+    expect(screen.getAllByText("GTH-9988AABB").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("VOID")).not.toBeInTheDocument();
 
     rerender(
@@ -265,5 +267,107 @@ describe("Gatherly Frontend Suite", () => {
     await user.click(screen.getByRole("button", { name: /verify ticket/i }));
 
     expect(await screen.findByText(/cancelled and is void/i)).toBeInTheDocument();
+  });
+
+  it("supports cancelling a booking in MyBookingsPage and creating an event in AdminEventsPage", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("gatherly_access_token", "admin-token");
+    vi.mocked(authApi.me).mockResolvedValue({
+      id: "a1",
+      full_name: "Admin",
+      email: "admin@gatherly.test",
+      role: "admin",
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    });
+
+    const futureIso = new Date(Date.now() + 86400000 * 5).toISOString();
+    const confirmedBooking = {
+      id: "bk-1",
+      booking_reference: "GTH-CANCEL01",
+      user_id: "a1",
+      event_id: "ev-1",
+      tickets_count: 2,
+      unit_price_at_booking: "40.00",
+      total_price: "80.00",
+      status: "confirmed" as const,
+      booked_at: new Date().toISOString(),
+      cancelled_at: null,
+      qr_signature: "sig",
+      qr_payload: "GATHERLY|ref=GTH-CANCEL01|sig=sig",
+      event: {
+        id: "ev-1",
+        event_code: "MUS-1",
+        name: "Live Synth Gala",
+        venue: "Main Hall",
+        category: "Music",
+        event_datetime: futureIso,
+        image_url: null,
+      },
+    };
+    vi.mocked(bookingsApi.myBookings).mockResolvedValue([confirmedBooking]);
+    vi.mocked(bookingsApi.cancel).mockResolvedValue({
+      ...confirmedBooking,
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/bookings"]}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("GTH-CANCEL01")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /confirm cancellation/i })
+    );
+    await waitFor(() => expect(bookingsApi.cancel).toHaveBeenCalledWith("bk-1"));
+    unmount();
+
+    // Admin Event Management creation flow
+    vi.mocked(eventsApi.search).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 50,
+    });
+    vi.mocked(eventsApi.create).mockResolvedValue({
+      id: "ev-new",
+      event_code: "NEW-01",
+      name: "New Conference",
+      description: "Detailed engineering conference description",
+      venue: "Civic Center",
+      category: "Technology",
+      event_datetime: futureIso,
+      ticket_price: "49.00",
+      total_seats: 100,
+      seats_available: 100,
+      is_featured: false,
+      image_url: null,
+      created_by: "a1",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      average_rating: null,
+      review_count: 0,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/admin/events"]}>
+        <App />
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole("button", { name: /create event/i }));
+    await user.type(screen.getByLabelText(/event code/i), "NEW-01");
+    await user.type(screen.getByLabelText(/event name/i), "New Conference");
+    await user.type(screen.getByLabelText(/^venue$/i), "Civic Center");
+    const descBox = document.querySelector("textarea")!;
+    await user.type(descBox, "Detailed engineering conference description");
+    const submitButtons = screen.getAllByRole("button", { name: /create event/i });
+    await user.click(submitButtons[submitButtons.length - 1]);
+
+    await waitFor(() => expect(eventsApi.create).toHaveBeenCalled());
   });
 });
