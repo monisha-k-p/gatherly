@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.database import Base, get_db
+from app.core.middleware import rate_limiter
 from app.main import create_app
 
 settings = get_settings()
@@ -36,6 +37,7 @@ def setup_test_database() -> Generator[None, None, None]:
 @pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
     """Provide a clean PostgreSQL session for each test."""
+    rate_limiter.reset()
     session = TestingSessionLocal()
     try:
         yield session

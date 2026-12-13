@@ -19,6 +19,18 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "dev-secret-key-change-before-production-32-chars"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
+    jwt_refresh_token_expire_days: int = 7
+    auth_token_expire_minutes: int = 30
+
+    rate_limit_enabled: bool = True
+    auth_rate_limit_requests: int = 60
+    auth_rate_limit_window_seconds: int = 60
+
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str = "noreply@gatherly.local"
 
     cors_origins: Annotated[List[str], NoDecode] = [
         "http://localhost:5173",
