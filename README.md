@@ -13,10 +13,12 @@ Gatherly is a full-stack event discovery and transactional ticket booking platfo
 - **Transactional Booking & Cancellation**: PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) prevents concurrent overselling, preserves immutable `unit_price_at_booking`, validates event timing, restores seats atomically on cancellation, and blocks duplicate or unauthorized cancellations.
 
 ### Tier 2 & 3 — Differentiators & Enhancements
-- **Digital Tickets & QR Verification**: Unique `GTH-XXXXXXXX` booking references with HMAC-SHA256 signed QR payloads, `VOID` watermark on cancelled passes, and server-side verification (`GET /api/bookings/verify/{booking_reference}`).
+- **Interactive Email Verification**: Masked email display (`el***@example.com`), 60-second resend cooldown (`429 VERIFICATION_COOLDOWN`), single-use SHA-256 hashed verification tokens, rate limiting, and immediate UI badge updates.
+- **Transactional Confirmation & Cancellation Emails**: Multipart responsive HTML + plaintext templates via `EmailService` (`ConsoleEmailService` / `SMTPEmailService`), `Idempotency-Key` duplicate prevention, and resilient delivery tracking (`confirmation_email_status`) so SMTP failures never lose committed bookings.
+- **Digital Tickets & QR Verification**: Unique `GTH-XXXXXXXX` booking references with HMAC-SHA256 signed QR payloads, `VOID` watermark on cancelled tickets, and server-side verification (`GET /api/bookings/verify/{booking_reference}`).
 - **Personalized Discovery**: Featured collections, booking-ranked trending events, and category-based recommendations from bookings & wishlists.
-- **Wishlist & Notifications**: Save/remove events, in-app booking & cancellation notifications with read/unread tracking, plus a clean `EmailService` interface (`ConsoleEmailService` / `SMTPEmailService`).
-- **Admin Analytics**: Total revenue, tickets sold, confirmed/cancelled booking counts, cancellation rate, revenue-by-event chart, and top events table.
+- **Wishlist & Notifications**: Save/remove events, in-app booking & cancellation notifications with read/unread tracking.
+- **Complete Admin Console & Analytics**: Admin Overview KPIs, Event Management (with cover image uploads via `/api/events/upload-image`), Booking Management (`/api/admin/bookings`), User Management & Booking History (`/api/admin/users`), Ticket Verification, and time-series Analytics (`/api/admin/analytics`).
 - **Verified Event Reviews**: Confirmed attendees can rate (1–5) and review events once completed.
 
 ---
@@ -94,7 +96,7 @@ docker compose exec postgres createdb -U postgres gatherly_test
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
-Update `JWT_SECRET_KEY` in `backend/.env` to a strong random string (at least 32 characters). If using Docker Compose credentials (`postgres:postgres`), update `DATABASE_URL` and `TEST_DATABASE_URL` accordingly.
+Update `JWT_SECRET_KEY` in `backend/.env` to a strong random string (at least 32 characters). Configure `FRONTEND_BASE_URL` (default `http://localhost:5173`), `VERIFICATION_RESEND_COOLDOWN_SECONDS` (default `60`), and optional SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`) for live email delivery. If using Docker Compose credentials (`postgres:postgres`), update `DATABASE_URL` and `TEST_DATABASE_URL` accordingly.
 
 ### 3. Setup Backend, Run Migrations & Seed Sample Data
 ```bash
