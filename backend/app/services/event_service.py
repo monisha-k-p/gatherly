@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import GatherlyException
 from app.models.event import Event
 from app.models.user import User
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import (
     AddSeatsRequest,
@@ -30,6 +31,7 @@ class EventService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.events = EventRepository(db)
+        self.bookings = BookingRepository(db)
 
     def create_event(
         self, payload: EventCreateRequest, admin_user: User
@@ -162,10 +164,9 @@ class EventService:
                 error_code="EVENT_NOT_FOUND",
             )
 
-        booked_seats = event.total_seats - event.seats_available
-        if booked_seats > 0:
+        if self.bookings.has_any_for_event(event_id):
             raise GatherlyException(
-                "Cannot delete an event that has active confirmed bookings",
+                "Cannot delete an event that has existing booking records",
                 status_code=status.HTTP_409_CONFLICT,
                 error_code="EVENT_HAS_BOOKINGS",
             )
