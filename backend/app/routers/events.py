@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.dependencies.auth import get_current_user, require_admin
 from app.models.user import User
 from app.schemas.auth import MessageResponse
+from app.schemas.engagement import DiscoveryResponse
 from app.schemas.event import (
     AddSeatsRequest,
     EventCreateRequest,
@@ -17,6 +18,7 @@ from app.schemas.event import (
     EventUpdateRequest,
     PaginatedEventsResponse,
 )
+from app.services.engagement_service import DiscoveryService
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/events", tags=["Events"])
@@ -80,6 +82,18 @@ def search_events(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get(
+    "/discover",
+    response_model=DiscoveryResponse,
+    summary="Discover featured, trending, and personalized recommended events",
+)
+def discover_events(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> DiscoveryResponse:
+    return DiscoveryService(db).discover_for_user(current_user)
 
 
 @router.get(

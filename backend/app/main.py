@@ -5,10 +5,14 @@ from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import SecurityAndLoggingMiddleware
+from app.routers.analytics import router as analytics_router
 from app.routers.auth import router as auth_router
 from app.routers.bookings import router as bookings_router
 from app.routers.events import router as events_router
 from app.routers.health import router as health_router
+from app.routers.notifications import router as notifications_router
+from app.routers.reviews import router as reviews_router
+from app.routers.wishlist import router as wishlist_router
 
 
 def create_app() -> FastAPI:
@@ -39,6 +43,10 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(events_router, prefix=settings.api_v1_prefix)
     app.include_router(bookings_router, prefix=settings.api_v1_prefix)
+    app.include_router(wishlist_router, prefix=settings.api_v1_prefix)
+    app.include_router(notifications_router, prefix=settings.api_v1_prefix)
+    app.include_router(analytics_router, prefix=settings.api_v1_prefix)
+    app.include_router(reviews_router, prefix=settings.api_v1_prefix)
 
     return app
 

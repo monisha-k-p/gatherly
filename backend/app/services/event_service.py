@@ -9,6 +9,7 @@ from app.core.exceptions import GatherlyException
 from app.models.event import Event
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.engagement_repository import ReviewRepository
 from app.repositories.event_repository import EventRepository
 from app.schemas.event import (
     AddSeatsRequest,
@@ -32,6 +33,14 @@ class EventService:
         self.db = db
         self.events = EventRepository(db)
         self.bookings = BookingRepository(db)
+        self.reviews = ReviewRepository(db)
+
+    def _to_response(self, event: Event) -> EventResponse:
+        stats = self.reviews.get_rating_stats_map([event.id]).get(event.id, (None, 0))
+        dto = EventResponse.model_validate(event)
+        dto.average_rating = stats[0]
+        dto.review_count = stats[1]
+        return dto
 
     def create_event(
         self, payload: EventCreateRequest, admin_user: User
@@ -70,7 +79,7 @@ class EventService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 error_code="EVENT_NOT_FOUND",
             )
-        return EventResponse.model_validate(event)
+        return self._to_response(event)
 
     def list_events(
         self,
@@ -96,8 +105,16 @@ class EventService:
             page=page,
             page_size=page_size,
         )
+        stats_map = self.reviews.get_rating_stats_map([item.id for item in items])
+        enriched: list[EventResponse] = []
+        for item in items:
+            dto = EventResponse.model_validate(item)
+            avg, cnt = stats_map.get(item.id, (None, 0))
+            dto.average_rating = avg
+            dto.review_count = cnt
+            enriched.append(dto)
         return PaginatedEventsResponse(
-            items=[EventResponse.model_validate(item) for item in items],
+            items=enriched,
             total=total,
             page=page,
             page_size=page_size,
