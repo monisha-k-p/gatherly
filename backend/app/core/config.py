@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_username: str | None = None
     smtp_password: str | None = None
-    smtp_from_email: str = "noreply@gatherly.local"
+    smtp_from_email: str = "noreply@gatherly.dev"
 
     cors_origins: Annotated[List[str], NoDecode] = [
         "http://localhost:5173",

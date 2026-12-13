@@ -17,9 +17,9 @@ from app.repositories.user_repository import UserRepository
 
 
 def seed() -> None:
-    admin_email = os.getenv("SEED_ADMIN_EMAIL", "admin@gatherly.local")
+    admin_email = os.getenv("SEED_ADMIN_EMAIL", "admin@gatherly.dev")
     admin_password = os.getenv("SEED_ADMIN_PASSWORD", "AdminPass123!")
-    user_email = os.getenv("SEED_USER_EMAIL", "alex@gatherly.local")
+    user_email = os.getenv("SEED_USER_EMAIL", "alex@gatherly.dev")
     user_password = os.getenv("SEED_USER_PASSWORD", "UserPass123!")
 
     db = SessionLocal()
